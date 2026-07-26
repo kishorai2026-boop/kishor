@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Noviq.Rtg.Infrastructure.Persistence;
 
 namespace Noviq.Rtg.Infrastructure;
@@ -11,8 +12,31 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services
+            .AddOptions<DatabaseOptions>()
+            .Bind(
+                configuration.GetSection(
+                    DatabaseOptions.SectionName))
+            .Validate(
+                options =>
+                    options.CommandTimeoutSeconds > 0,
+                "Database command timeout must be greater than zero.")
+            .Validate(
+                options =>
+                    options.MaxRetryCount >= 0,
+                "Database retry count cannot be negative.")
+            .Validate(
+                options =>
+                    options.MaxRetryDelaySeconds > 0,
+                "Database retry delay must be greater than zero.")
+            .ValidateOnStart();
+
         var connectionString =
-            configuration.GetConnectionString("RtgDatabase");
+            configuration.GetConnectionString(
+                "RtgDatabase");
 
         if (string.IsNullOrWhiteSpace(connectionString))
         {
@@ -20,14 +44,62 @@ public static class DependencyInjection
                 "Connection string 'RtgDatabase' was not configured.");
         }
 
-        services.AddDbContext<RtgDbContext>(options =>
-            options.UseSqlServer(connectionString, sql =>
+        services.AddDbContext<RtgDbContext>(
+            (serviceProvider, dbContextOptions) =>
             {
-                sql.MigrationsAssembly(typeof(RtgDbContext).Assembly.FullName);
-                sql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null);
-            }));
+                var databaseOptions = serviceProvider
+                    .GetRequiredService<
+                        IOptions<DatabaseOptions>>()
+                    .Value;
+
+                dbContextOptions.UseSqlServer(
+                    connectionString,
+                    sqlServerOptions =>
+                    {
+                        sqlServerOptions.MigrationsAssembly(
+                            typeof(RtgDbContext)
+                                .Assembly
+                                .FullName);
+
+                        sqlServerOptions.CommandTimeout(
+                            databaseOptions
+                                .CommandTimeoutSeconds);
+
+                        sqlServerOptions.EnableRetryOnFailure(
+                            maxRetryCount:
+                                databaseOptions.MaxRetryCount,
+                            maxRetryDelay:
+                                TimeSpan.FromSeconds(
+                                    databaseOptions
+                                        .MaxRetryDelaySeconds),
+                            errorNumbersToAdd: null);
+                    });
+
+                if (databaseOptions.EnableDetailedErrors)
+                {
+                    dbContextOptions.EnableDetailedErrors();
+                }
+
+                if (databaseOptions
+                    .EnableSensitiveDataLogging)
+                {
+                    dbContextOptions
+                        .EnableSensitiveDataLogging();
+                }
+            });
 
         services.AddScoped<DbInitializer>();
+
+        services
+            .AddHealthChecks()
+            .AddCheck<RtgDatabaseHealthCheck>(
+                "rtg-database",
+                tags:
+                [
+                    "database",
+                    "ready"
+                ]);
+
         return services;
     }
 }
