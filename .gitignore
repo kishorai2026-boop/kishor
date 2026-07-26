@@ -24,13 +24,13 @@ yarn-debug.log*
 pnpm-debug.log*
 
 # Runtime
-Logs/
-logs/
-Uploads/
-Media/
-Cache/
-State/
-Backups/
+/Logs/
+/logs/
+/Uploads/
+/Media/
+/Cache/
+/State/
+/Backups/
 
 # Secrets
 appsettings.Local.json
