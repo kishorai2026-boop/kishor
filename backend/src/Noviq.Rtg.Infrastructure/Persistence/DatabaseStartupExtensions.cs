@@ -17,17 +17,16 @@ public static class DatabaseStartupExtensions
 
         var scopedServices = scope.ServiceProvider;
 
-        var options = scopedServices
+        var databaseOptions = scopedServices
             .GetRequiredService<IOptions<DatabaseOptions>>()
             .Value;
 
         var logger = scopedServices
-            .GetRequiredService<
-                ILoggerFactory>()
+            .GetRequiredService<ILoggerFactory>()
             .CreateLogger(
                 "Noviq.Rtg.DatabaseStartup");
 
-        if (!options.ApplyMigrationsOnStartup)
+        if (!databaseOptions.ApplyMigrationsOnStartup)
         {
             logger.LogInformation(
                 "Automatic database migration is disabled.");
@@ -44,6 +43,12 @@ public static class DatabaseStartupExtensions
                 scopedServices.GetRequiredService<DbInitializer>();
 
             await initializer.InitializeAsync(
+                cancellationToken);
+
+            var securitySeeder =
+                scopedServices.GetRequiredService<SecuritySeeder>();
+
+            await securitySeeder.SeedAsync(
                 cancellationToken);
         }
         catch (OperationCanceledException)
