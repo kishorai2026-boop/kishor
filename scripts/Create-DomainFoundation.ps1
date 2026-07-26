@@ -674,13 +674,14 @@ public sealed class User : AuditableEntity
 {
     private readonly List<UserRole> _userRoles = [];
 
-    private User()
-    {
-        UserName = string.Empty;
-        NormalizedUserName = string.Empty;
-        DisplayName = string.Empty;
-        PasswordHash = string.Empty;
-    }
+   private User()
+{
+    UserName = string.Empty;
+    NormalizedUserName = string.Empty;
+    DisplayName = string.Empty;
+    PasswordHash = string.Empty;
+    SecurityStamp = string.Empty;
+}
 
     public User(
         string userName,
