@@ -52,28 +52,53 @@ public sealed class SecuritySeeder
     {
         if (!_options.Enabled)
         {
-            _logger.LogInformation("Security seeding is disabled.");
+            _logger.LogInformation(
+                "Security seeding is disabled.");
+
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(_options.AdminPassword))
+        if (string.IsNullOrWhiteSpace(
+                _options.AdminPassword))
         {
             throw new InvalidOperationException(
                 "SecuritySeed:AdminPassword is required when seeding is enabled.");
         }
 
-        await using var transaction =
-            await _dbContext.Database.BeginTransactionAsync(
-                cancellationToken);
+        var executionStrategy =
+            _dbContext.Database.CreateExecutionStrategy();
 
+        await executionStrategy.ExecuteAsync(
+            async () =>
+            {
+                await using var transaction =
+                    await _dbContext.Database.BeginTransactionAsync(
+                        cancellationToken);
+
+                await SeedCoreAsync(
+                    cancellationToken);
+
+                await transaction.CommitAsync(
+                    cancellationToken);
+            });
+
+        _logger.LogInformation(
+            "Security seeding completed.");
+    }
+
+    private async Task SeedCoreAsync(
+        CancellationToken cancellationToken)
+    {
         var permissions = new List<Permission>();
 
         foreach (var name in PermissionNames)
         {
-            var permission = await _dbContext.Permissions
-                .SingleOrDefaultAsync(
-                    entity => entity.Name == name,
-                    cancellationToken);
+            var permission =
+                await _dbContext.Permissions
+                    .SingleOrDefaultAsync(
+                        entity =>
+                            entity.Name == name,
+                        cancellationToken);
 
             if (permission is null)
             {
@@ -82,16 +107,19 @@ public sealed class SecuritySeeder
                     name,
                     $"Permission for {name}.");
 
-                _dbContext.Permissions.Add(permission);
+                _dbContext.Permissions.Add(
+                    permission);
             }
 
             permissions.Add(permission);
         }
 
-        var role = await _dbContext.Roles
-            .SingleOrDefaultAsync(
-                entity => entity.Name == "administrator",
-                cancellationToken);
+        var role =
+            await _dbContext.Roles
+                .SingleOrDefaultAsync(
+                    entity =>
+                        entity.Name == "administrator",
+                    cancellationToken);
 
         if (role is null)
         {
@@ -104,54 +132,71 @@ public sealed class SecuritySeeder
             _dbContext.Roles.Add(role);
         }
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _dbContext.SaveChangesAsync(
+            cancellationToken);
 
         var assignedPermissionIds =
             await _dbContext.RolePermissions
-                .Where(entity => entity.RoleId == role.Id)
-                .Select(entity => entity.PermissionId)
-                .ToHashSetAsync(cancellationToken);
+                .Where(
+                    entity =>
+                        entity.RoleId == role.Id)
+                .Select(
+                    entity =>
+                        entity.PermissionId)
+                .ToHashSetAsync(
+                    cancellationToken);
 
         foreach (var permission in permissions)
         {
-            if (!assignedPermissionIds.Contains(permission.Id))
+            if (assignedPermissionIds.Contains(
+                    permission.Id))
             {
-                _dbContext.RolePermissions.Add(
-                    new RolePermission(
-                        role.Id,
-                        permission.Id,
-                        DateTimeOffset.UtcNow,
-                        null));
+                continue;
             }
+
+            _dbContext.RolePermissions.Add(
+                new RolePermission(
+                    role.Id,
+                    permission.Id,
+                    DateTimeOffset.UtcNow,
+                    null));
         }
 
         var normalizedUserName =
-            _options.AdminUserName.Trim().ToUpperInvariant();
+            _options.AdminUserName
+                .Trim()
+                .ToUpperInvariant();
 
-        var user = await _dbContext.Users
-            .SingleOrDefaultAsync(
-                entity =>
-                    entity.NormalizedUserName == normalizedUserName,
-                cancellationToken);
+        var user =
+            await _dbContext.Users
+                .SingleOrDefaultAsync(
+                    entity =>
+                        entity.NormalizedUserName ==
+                        normalizedUserName,
+                    cancellationToken);
 
         if (user is null)
         {
             user = new User(
-    _options.AdminUserName,
-    _options.AdminDisplayName,
-    _options.AdminEmail,
-    _passwordHasher.HashPassword(
-        _options.AdminPassword));
+                _options.AdminUserName,
+                _options.AdminDisplayName,
+                _passwordHasher.HashPassword(
+                    _options.AdminPassword),
+                _options.AdminEmail);
 
             _dbContext.Users.Add(user);
-            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            await _dbContext.SaveChangesAsync(
+                cancellationToken);
         }
 
-        var assigned = await _dbContext.UserRoles.AnyAsync(
-            entity =>
-                entity.UserId == user.Id &&
-                entity.RoleId == role.Id,
-            cancellationToken);
+        var assigned =
+            await _dbContext.UserRoles
+                .AnyAsync(
+                    entity =>
+                        entity.UserId == user.Id &&
+                        entity.RoleId == role.Id,
+                    cancellationToken);
 
         if (!assigned)
         {
@@ -163,9 +208,7 @@ public sealed class SecuritySeeder
                     null));
         }
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-
-        _logger.LogInformation("Security seeding completed.");
+        await _dbContext.SaveChangesAsync(
+            cancellationToken);
     }
 }

@@ -90,15 +90,23 @@ public static class DependencyInjection
 
         services.AddScoped<DbInitializer>();
 
-        services
-            .AddHealthChecks()
-            .AddCheck<RtgDatabaseHealthCheck>(
-                "rtg-database",
-                tags:
-                [
-                    "database",
-                    "ready"
-                ]);
+services
+    .AddOptions<SecuritySeedOptions>()
+    .Bind(
+        configuration.GetSection(
+            SecuritySeedOptions.SectionName));
+
+services.AddScoped<SecuritySeeder>();
+
+services
+    .AddHealthChecks()
+    .AddCheck<RtgDatabaseHealthCheck>(
+        "rtg-database",
+        tags:
+        [
+            "database",
+            "ready"
+        ]);
 
         return services;
     }
