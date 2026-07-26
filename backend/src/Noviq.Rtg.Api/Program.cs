@@ -2,13 +2,17 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Noviq.Rtg.Api.Endpoints;
 using Noviq.Rtg.Infrastructure;
 using Noviq.Rtg.Infrastructure.Authentication;
+using Noviq.Rtg.Infrastructure.Authorization;
 using Noviq.Rtg.Infrastructure.Persistence;
+
+
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddRtgAuthentication(builder.Configuration);
+builder.Services.AddRtgAuthorization();
 
 var app = builder.Build();
 
