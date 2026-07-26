@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-Noviq.Rtg.Worker-4a0a351d-4b58-420f-a0b5-88dde9065b98</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Noviq.Rtg.Application\Noviq.Rtg.Application.csproj" />
+    <ProjectReference Include="..\Noviq.Rtg.Infrastructure\Noviq.Rtg.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

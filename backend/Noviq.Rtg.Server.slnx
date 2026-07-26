@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Noviq.Rtg.Api/Noviq.Rtg.Api.csproj" />
+    <Project Path="src/Noviq.Rtg.Application/Noviq.Rtg.Application.csproj" />
+    <Project Path="src/Noviq.Rtg.Contracts/Noviq.Rtg.Contracts.csproj" />
+    <Project Path="src/Noviq.Rtg.Domain/Noviq.Rtg.Domain.csproj" />
+    <Project Path="src/Noviq.Rtg.Infrastructure/Noviq.Rtg.Infrastructure.csproj" />
+    <Project Path="src/Noviq.Rtg.Worker/Noviq.Rtg.Worker.csproj" />
+  </Folder>
+</Solution>
