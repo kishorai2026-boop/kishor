@@ -1,13 +1,14 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Noviq.Rtg.Api.Endpoints;
 using Noviq.Rtg.Infrastructure;
+using Noviq.Rtg.Infrastructure.Authentication;
 using Noviq.Rtg.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
-builder.Services.AddInfrastructure(
-    builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddRtgAuthentication(builder.Configuration);
 
 var app = builder.Build();
 
@@ -18,6 +19,9 @@ if (app.Environment.IsDevelopment())
 
 await app.Services.ApplyDatabaseStartupTasksAsync(
     app.Lifetime.ApplicationStopping);
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapGet(
     "/",
@@ -50,5 +54,7 @@ app.MapHealthChecks(
         Predicate = registration =>
             registration.Tags.Contains("database")
     });
+
+app.MapAuthenticationEndpoints();
 
 app.Run();
