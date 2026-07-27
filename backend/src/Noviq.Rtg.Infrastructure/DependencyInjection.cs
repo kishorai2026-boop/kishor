@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Noviq.Rtg.Infrastructure.Persistence;
+using Noviq.Rtg.Infrastructure.Persistence.Interceptors;
 
 namespace Noviq.Rtg.Infrastructure;
 
@@ -47,6 +48,9 @@ public static class DependencyInjection
         services.AddDbContext<RtgDbContext>(
             (serviceProvider, dbContextOptions) =>
             {
+                dbContextOptions.AddInterceptors(
+                    serviceProvider.GetRequiredService<AuditableEntityInterceptor>());
+
                 var databaseOptions = serviceProvider
                     .GetRequiredService<
                         IOptions<DatabaseOptions>>()
