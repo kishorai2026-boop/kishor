@@ -1,16 +1,46 @@
 namespace Noviq.Rtg.Worker;
 
-public class Worker(ILogger<Worker> logger) : BackgroundService
+public sealed class Worker(
+    ILogger<Worker> logger)
+    : BackgroundService
 {
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(
+        CancellationToken stoppingToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        logger.LogInformation(
+            "Worker execution started.");
+
+        try
         {
-            if (logger.IsEnabled(LogLevel.Information))
+            while (!stoppingToken.IsCancellationRequested)
             {
-                logger.LogInformation("Worker running at: {time}", DateTimeOffset.Now);
+                logger.LogDebug(
+                    "Worker heartbeat at {TimestampUtc}.",
+                    DateTimeOffset.UtcNow);
+
+                await Task.Delay(
+                    TimeSpan.FromSeconds(30),
+                    stoppingToken);
             }
-            await Task.Delay(1000, stoppingToken);
+        }
+        catch (OperationCanceledException)
+            when (stoppingToken.IsCancellationRequested)
+        {
+            logger.LogInformation(
+                "Worker cancellation requested.");
+        }
+        catch (Exception exception)
+        {
+            logger.LogCritical(
+                exception,
+                "Unhandled worker execution failure.");
+
+            throw;
+        }
+        finally
+        {
+            logger.LogInformation(
+                "Worker execution stopped.");
         }
     }
 }

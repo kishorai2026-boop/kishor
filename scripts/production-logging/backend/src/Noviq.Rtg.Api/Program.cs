@@ -1,0 +1,132 @@
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Noviq.Rtg.Api.Endpoints;
+using Noviq.Rtg.Api.Middleware;
+using Noviq.Rtg.Infrastructure;
+using Noviq.Rtg.Infrastructure.Authentication;
+using Noviq.Rtg.Infrastructure.Audit;
+using Noviq.Rtg.Infrastructure.Authorization;
+using Noviq.Rtg.Infrastructure.Logging;
+using Noviq.Rtg.Infrastructure.Persistence;
+using Noviq.Rtg.Infrastructure.RoleManagement;
+using Noviq.Rtg.Infrastructure.UserManagement;
+using Serilog;
+
+var builder = WebApplication.CreateBuilder(args);
+
+Log.Logger = LoggingBootstrap
+    .Create(
+        builder.Configuration,
+        "Api",
+        builder.Environment.EnvironmentName)
+    .CreateBootstrapLogger();
+
+builder.Host.UseSerilog(
+    (context, _, loggerConfiguration) =>
+    {
+        LoggingBootstrap.Configure(
+            loggerConfiguration,
+            context.Configuration,
+            "Api",
+            context.HostingEnvironment
+                .EnvironmentName);
+    });
+
+try
+{
+    Log.Information(
+        "Starting Noviq RTG API.");
+
+    builder.Services.AddOpenApi();
+    builder.Services.AddAuditRuntime();
+    builder.Services.AddInfrastructure(
+        builder.Configuration);
+    builder.Services.AddRtgAuthentication(
+        builder.Configuration);
+    builder.Services.AddRtgAuthorization();
+    builder.Services.AddUserManagement();
+    builder.Services.AddRoleManagement();
+
+    var app = builder.Build();
+
+    app.Lifetime.ApplicationStarted.Register(
+        () => Log.Information(
+            "Noviq RTG API started."));
+
+    app.Lifetime.ApplicationStopping.Register(
+        () => Log.Information(
+            "Noviq RTG API stopping."));
+
+    app.Lifetime.ApplicationStopped.Register(
+        () => Log.Information(
+            "Noviq RTG API stopped."));
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapOpenApi();
+    }
+
+    await app.Services.ApplyDatabaseStartupTasksAsync(
+        app.Lifetime.ApplicationStopping);
+
+    app.UseMiddleware<CorrelationIdMiddleware>();
+    app.UseMiddleware<GlobalExceptionMiddleware>();
+    app.UseMiddleware<SecurityHeadersMiddleware>();
+
+    app.UseAuthentication();
+    app.UseMiddleware<RequestLoggingMiddleware>();
+    app.UseAuthorization();
+
+    app.MapGet(
+        "/",
+        () => Results.Ok(
+            new
+            {
+                service = "Noviq RTG API",
+                status = "running"
+            }));
+
+    app.MapHealthChecks(
+        "/health/live",
+        new HealthCheckOptions
+        {
+            Predicate = _ => false
+        });
+
+    app.MapHealthChecks(
+        "/health/ready",
+        new HealthCheckOptions
+        {
+            Predicate = registration =>
+                registration.Tags.Contains("ready")
+        });
+
+    app.MapHealthChecks(
+        "/health/database",
+        new HealthCheckOptions
+        {
+            Predicate = registration =>
+                registration.Tags.Contains("database")
+        });
+
+    app.MapAuthenticationEndpoints();
+    app.MapUserManagementEndpoints();
+    app.MapUserManagementWriteEndpoints();
+    app.MapRoleManagementEndpoints();
+    app.MapAuditEndpoints();
+
+    await app.RunAsync();
+}
+catch (Exception exception)
+{
+    Log.Fatal(
+        exception,
+        "Noviq RTG API terminated unexpectedly.");
+
+    throw;
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}
+
+public partial class Program;
