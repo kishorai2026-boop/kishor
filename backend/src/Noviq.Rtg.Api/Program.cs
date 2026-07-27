@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Noviq.Rtg.Api.Endpoints;
+using Noviq.Rtg.Api.Middleware;
 using Noviq.Rtg.Infrastructure;
 using Noviq.Rtg.Infrastructure.Authentication;
+using Noviq.Rtg.Infrastructure.Audit;
 using Noviq.Rtg.Infrastructure.Authorization;
 using Noviq.Rtg.Infrastructure.Persistence;
 using Noviq.Rtg.Infrastructure.RoleManagement;
@@ -12,6 +14,7 @@ using Noviq.Rtg.Infrastructure.UserManagement;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddAuditRuntime();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddRtgAuthentication(builder.Configuration);
 builder.Services.AddRtgAuthorization();
@@ -27,6 +30,8 @@ if (app.Environment.IsDevelopment())
 
 await app.Services.ApplyDatabaseStartupTasksAsync(
     app.Lifetime.ApplicationStopping);
+
+app.UseMiddleware<CorrelationIdMiddleware>();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -67,5 +72,6 @@ app.MapAuthenticationEndpoints();
 app.MapUserManagementEndpoints();
 app.MapUserManagementWriteEndpoints();
 app.MapRoleManagementEndpoints();
+app.MapAuditEndpoints();
 
 app.Run();
