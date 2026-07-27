@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Noviq.Rtg.Infrastructure.Health;
 using Noviq.Rtg.Infrastructure.Persistence;
 using Noviq.Rtg.Infrastructure.Persistence.Interceptors;
 
@@ -49,7 +50,8 @@ public static class DependencyInjection
             (serviceProvider, dbContextOptions) =>
             {
                 dbContextOptions.AddInterceptors(
-                    serviceProvider.GetRequiredService<AuditableEntityInterceptor>());
+                    serviceProvider.GetRequiredService<
+                        AuditableEntityInterceptor>());
 
                 var databaseOptions = serviceProvider
                     .GetRequiredService<
@@ -94,23 +96,30 @@ public static class DependencyInjection
 
         services.AddScoped<DbInitializer>();
 
-services
-    .AddOptions<SecuritySeedOptions>()
-    .Bind(
-        configuration.GetSection(
-            SecuritySeedOptions.SectionName));
+        services
+            .AddOptions<SecuritySeedOptions>()
+            .Bind(
+                configuration.GetSection(
+                    SecuritySeedOptions.SectionName));
 
-services.AddScoped<SecuritySeeder>();
+        services.AddScoped<SecuritySeeder>();
 
-services
-    .AddHealthChecks()
-    .AddCheck<RtgDatabaseHealthCheck>(
-        "rtg-database",
-        tags:
-        [
-            "database",
-            "ready"
-        ]);
+        services
+            .AddHealthChecks()
+            .AddCheck<RtgDatabaseHealthCheck>(
+                "rtg-database",
+                tags:
+                [
+                    "database",
+                    "ready"
+                ])
+            .AddCheck<LogDirectoryHealthCheck>(
+                "log-directory",
+                tags:
+                [
+                    "storage",
+                    "ready"
+                ]);
 
         return services;
     }
