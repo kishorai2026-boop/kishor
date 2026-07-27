@@ -46,3 +46,75 @@ export interface LoginResult {
   readonly errorCode: string | null;
   readonly errorMessage: string | null;
 }
+
+export interface PagedResult<T> {
+  readonly items: readonly T[];
+  readonly page: number;
+  readonly pageSize: number;
+  readonly totalCount: number;
+  readonly totalPages: number;
+}
+
+export interface UserListItem {
+  readonly id: string;
+  readonly userName: string;
+  readonly displayName: string;
+  readonly email: string | null;
+  readonly isActive: boolean;
+  readonly isLocked: boolean;
+  readonly lockedUntilUtc: string | null;
+  readonly lastLoginAtUtc: string | null;
+  readonly createdAtUtc: string;
+  readonly roles: readonly string[];
+}
+
+export interface UserDetails {
+  readonly id: string;
+  readonly userName: string;
+  readonly displayName: string;
+  readonly email: string | null;
+  readonly isActive: boolean;
+  readonly isDeleted: boolean;
+  readonly mustChangePassword: boolean;
+  readonly failedLoginCount: number;
+  readonly lockedUntilUtc: string | null;
+  readonly lastLoginAtUtc: string | null;
+  readonly createdAtUtc: string;
+  readonly updatedAtUtc: string | null;
+  readonly roles: readonly string[];
+}
+
+export interface CreateUserCommand {
+  readonly userName: string;
+  readonly displayName: string;
+  readonly password: string;
+  readonly email: string | null;
+  readonly roleIds: readonly string[] | null;
+}
+
+export interface UpdateUserCommand {
+  readonly displayName: string;
+  readonly email: string | null;
+}
+
+export interface ResetUserPasswordCommand {
+  readonly password: string;
+  readonly mustChangePassword: boolean;
+}
+
+export interface RoleListItem {
+  readonly id: string;
+  readonly name: string;
+  readonly displayName: string;
+  readonly description: string | null;
+  readonly isSystemRole: boolean;
+  readonly isActive: boolean;
+  readonly createdAtUtc: string;
+  readonly updatedAtUtc: string | null;
+  readonly permissionCount: number;
+}
+
+export interface ApiErrorBody {
+  readonly errorCode?: string;
+  readonly errorMessage?: string;
+}
