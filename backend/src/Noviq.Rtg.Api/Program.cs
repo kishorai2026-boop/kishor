@@ -4,6 +4,7 @@ using Noviq.Rtg.Infrastructure;
 using Noviq.Rtg.Infrastructure.Authentication;
 using Noviq.Rtg.Infrastructure.Authorization;
 using Noviq.Rtg.Infrastructure.Persistence;
+using Noviq.Rtg.Infrastructure.RoleManagement;
 using Noviq.Rtg.Infrastructure.UserManagement;
 
 
@@ -15,6 +16,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddRtgAuthentication(builder.Configuration);
 builder.Services.AddRtgAuthorization();
 builder.Services.AddUserManagement();
+builder.Services.AddRoleManagement();
 
 var app = builder.Build();
 
@@ -64,5 +66,6 @@ app.MapHealthChecks(
 app.MapAuthenticationEndpoints();
 app.MapUserManagementEndpoints();
 app.MapUserManagementWriteEndpoints();
+app.MapRoleManagementEndpoints();
 
 app.Run();
