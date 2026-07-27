@@ -6,9 +6,13 @@ import type {
   LoginCommand,
   LoginResult,
   PagedResult,
+  PermissionListItem,
   ResetUserPasswordCommand,
+  CreateRoleCommand,
+  RoleDetails,
   RoleListItem,
   SystemInfo,
+  UpdateRoleCommand,
   UpdateUserCommand,
   UserDetails,
   UserListItem
@@ -21,6 +25,13 @@ export interface ApiClientOptions {
 }
 
 export interface UserQuery {
+  readonly page?: number;
+  readonly pageSize?: number;
+  readonly search?: string;
+  readonly includeInactive?: boolean;
+}
+
+export interface RoleQuery {
   readonly page?: number;
   readonly pageSize?: number;
   readonly search?: string;
@@ -244,19 +255,58 @@ export class NoviqApiClient {
   }
 
   public getRoles(
-    includeInactive = false,
+    query: RoleQuery | boolean = {},
     signal?: AbortSignal
   ): Promise<PagedResult<RoleListItem>> {
+    const normalizedQuery: RoleQuery =
+      typeof query === "boolean"
+        ? { page: 1, pageSize: 200, includeInactive: query }
+        : query;
+
     const parameters = new URLSearchParams({
-      page: "1",
-      pageSize: "200",
-      includeInactive: String(includeInactive)
+      page: String(normalizedQuery.page ?? 1),
+      pageSize: String(normalizedQuery.pageSize ?? 50),
+      includeInactive: String(normalizedQuery.includeInactive ?? false)
     });
+
+    if (normalizedQuery.search?.trim()) {
+      parameters.set("search", normalizedQuery.search.trim());
+    }
 
     return this.request<PagedResult<RoleListItem>>(
       `/api/roles?${parameters.toString()}`,
       { signal: signal ?? null }
     );
+  }
+
+  public getRole(roleId: string, signal?: AbortSignal): Promise<RoleDetails> {
+    return this.request<RoleDetails>(`/api/roles/${encodeURIComponent(roleId)}`, { signal: signal ?? null });
+  }
+
+  public getPermissions(search?: string, signal?: AbortSignal): Promise<readonly PermissionListItem[]> {
+    const parameters = new URLSearchParams();
+    if (search?.trim()) parameters.set("search", search.trim());
+    const suffix = parameters.size > 0 ? `?${parameters.toString()}` : "";
+    return this.request<readonly PermissionListItem[]>(`/api/permissions${suffix}`, { signal: signal ?? null });
+  }
+
+  public createRole(command: CreateRoleCommand, signal?: AbortSignal): Promise<RoleDetails> {
+    return this.request<RoleDetails>("/api/roles", { method: "POST", body: JSON.stringify(command), signal: signal ?? null });
+  }
+
+  public updateRole(roleId: string, command: UpdateRoleCommand, signal?: AbortSignal): Promise<RoleDetails> {
+    return this.request<RoleDetails>(`/api/roles/${encodeURIComponent(roleId)}`, { method: "PUT", body: JSON.stringify(command), signal: signal ?? null });
+  }
+
+  public activateRole(roleId: string, signal?: AbortSignal): Promise<RoleDetails> { return this.postRoleAction(roleId, "activate", undefined, signal); }
+  public deactivateRole(roleId: string, signal?: AbortSignal): Promise<RoleDetails> { return this.postRoleAction(roleId, "deactivate", undefined, signal); }
+  public assignRolePermission(roleId: string, permissionId: string, signal?: AbortSignal): Promise<RoleDetails> { return this.postRoleAction(roleId, "permissions", { permissionId }, signal); }
+  public removeRolePermission(roleId: string, permissionId: string, signal?: AbortSignal): Promise<RoleDetails> {
+    return this.request<RoleDetails>(`/api/roles/${encodeURIComponent(roleId)}/permissions/${encodeURIComponent(permissionId)}`, { method: "DELETE", signal: signal ?? null });
+  }
+
+  private postRoleAction(roleId: string, action: string, body: unknown, signal?: AbortSignal): Promise<RoleDetails> {
+    return this.request<RoleDetails>(`/api/roles/${encodeURIComponent(roleId)}/${action}`, { method: "POST", ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: signal ?? null });
   }
 
   private postUserAction(

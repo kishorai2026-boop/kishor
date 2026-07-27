@@ -1,0 +1,45 @@
+.roles-page { display: grid; gap: 20px; }
+.roles-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.roles-toolbar input:not([type="checkbox"]) { min-width: min(430px, 100%); }
+.dialog-panel textarea { min-height: 90px; resize: vertical; }
+.permission-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.permission-option { display: flex !important; align-items: flex-start; gap: 10px; padding: 10px; border: 1px solid #334155; border-radius: 8px; background: #0b1020; }
+.permission-option span { display: grid; gap: 3px; }
+.permission-option small { color: #94a3b8; }
+@media (max-width: 720px) { .roles-toolbar { align-items: stretch; flex-direction: column; } }
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.detail-grid > span {
+  color: #94a3b8;
+}
+
+.detail-grid > strong {
+  font-weight: 600;
+}
+
+.roles-page .dialog-panel {
+  gap: 18px;
+}
+
+.roles-page .form-section {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #27324a;
+}
+
+.roles-page .form-section label {
+  display: grid;
+  gap: 8px;
+}
+
+.roles-page .dialog-panel input:not([type="checkbox"]),
+.roles-page .dialog-panel textarea {
+  width: 100%;
+}

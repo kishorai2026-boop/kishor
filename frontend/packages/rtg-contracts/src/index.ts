@@ -118,3 +118,34 @@ export interface ApiErrorBody {
   readonly errorCode?: string;
   readonly errorMessage?: string;
 }
+
+export interface PermissionListItem {
+  readonly id: string;
+  readonly name: string;
+  readonly displayName: string;
+  readonly description: string | null;
+}
+
+export interface RoleDetails {
+  readonly id: string;
+  readonly name: string;
+  readonly displayName: string;
+  readonly description: string | null;
+  readonly isSystemRole: boolean;
+  readonly isActive: boolean;
+  readonly createdAtUtc: string;
+  readonly updatedAtUtc: string | null;
+  readonly permissions: readonly PermissionListItem[];
+}
+
+export interface CreateRoleCommand {
+  readonly name: string;
+  readonly displayName: string;
+  readonly description: string | null;
+  readonly permissionIds: readonly string[] | null;
+}
+
+export interface UpdateRoleCommand {
+  readonly displayName: string;
+  readonly description: string | null;
+}
