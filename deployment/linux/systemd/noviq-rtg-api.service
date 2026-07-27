@@ -1,0 +1,22 @@
+[Unit]
+Description=Noviq RTG API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/noviq/rtg/api
+ExecStart=/opt/noviq/rtg/api/Noviq.Rtg.Api
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+SyslogIdentifier=noviq-rtg-api
+User=noviq
+Group=noviq
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5109
+EnvironmentFile=-/etc/noviq/rtg-api.env
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

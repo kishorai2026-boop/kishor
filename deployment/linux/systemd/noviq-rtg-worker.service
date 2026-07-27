@@ -1,0 +1,21 @@
+[Unit]
+Description=Noviq RTG Worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/noviq/rtg/worker
+ExecStart=/opt/noviq/rtg/worker/Noviq.Rtg.Worker
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+SyslogIdentifier=noviq-rtg-worker
+User=noviq
+Group=noviq
+Environment=DOTNET_ENVIRONMENT=Production
+EnvironmentFile=-/etc/noviq/rtg-worker.env
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
