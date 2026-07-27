@@ -1,15 +1,30 @@
 import type {
+  ApiErrorBody,
+  CreateUserCommand,
   CurrentUser,
   HealthResponse,
   LoginCommand,
   LoginResult,
-  SystemInfo
+  PagedResult,
+  ResetUserPasswordCommand,
+  RoleListItem,
+  SystemInfo,
+  UpdateUserCommand,
+  UserDetails,
+  UserListItem
 } from "@noviq/rtg-contracts";
 
 export interface ApiClientOptions {
   readonly baseUrl: string;
   readonly getAccessToken?: () => string | null;
   readonly onUnauthorized?: () => void;
+}
+
+export interface UserQuery {
+  readonly page?: number;
+  readonly pageSize?: number;
+  readonly search?: string;
+  readonly includeInactive?: boolean;
 }
 
 export class ApiError extends Error {
@@ -21,32 +36,67 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+
+  public get errorCode(): string | null {
+    const body = this.body as ApiErrorBody | null;
+    return body?.errorCode ?? null;
+  }
+
+  public get errorMessage(): string | null {
+    const body = this.body as ApiErrorBody | null;
+    return body?.errorMessage ?? null;
+  }
 }
 
 export class NoviqApiClient {
   private readonly baseUrl: string;
 
-  public constructor(private readonly options: ApiClientOptions) {
+  public constructor(
+    private readonly options: ApiClientOptions
+  ) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
   }
 
-  public getLiveHealth(signal?: AbortSignal): Promise<HealthResponse> {
-    return this.request<HealthResponse>("/health/live", { signal: signal ?? null });
+  public getLiveHealth(
+    signal?: AbortSignal
+  ): Promise<HealthResponse> {
+    return this.request<HealthResponse>(
+      "/health/live",
+      { signal: signal ?? null }
+    );
   }
 
-  public getReadyHealth(signal?: AbortSignal): Promise<HealthResponse> {
-    return this.request<HealthResponse>("/health/ready", { signal: signal ?? null });
+  public getReadyHealth(
+    signal?: AbortSignal
+  ): Promise<HealthResponse> {
+    return this.request<HealthResponse>(
+      "/health/ready",
+      { signal: signal ?? null }
+    );
   }
 
-  public getSystemInfo(signal?: AbortSignal): Promise<SystemInfo> {
-    return this.request<SystemInfo>("/api/system/info", { signal: signal ?? null });
+  public getSystemInfo(
+    signal?: AbortSignal
+  ): Promise<SystemInfo> {
+    return this.request<SystemInfo>(
+      "/api/system/info",
+      { signal: signal ?? null }
+    );
   }
 
-  public getCurrentUser(signal?: AbortSignal): Promise<CurrentUser> {
-    return this.request<CurrentUser>("/api/auth/me", { signal: signal ?? null });
+  public getCurrentUser(
+    signal?: AbortSignal
+  ): Promise<CurrentUser> {
+    return this.request<CurrentUser>(
+      "/api/auth/me",
+      { signal: signal ?? null }
+    );
   }
 
-  public login(command: LoginCommand, signal?: AbortSignal): Promise<LoginResult> {
+  public login(
+    command: LoginCommand,
+    signal?: AbortSignal
+  ): Promise<LoginResult> {
     return this.request<LoginResult>(
       "/api/auth/login",
       {
@@ -55,6 +105,175 @@ export class NoviqApiClient {
         signal: signal ?? null
       },
       false
+    );
+  }
+
+  public getUsers(
+    query: UserQuery = {},
+    signal?: AbortSignal
+  ): Promise<PagedResult<UserListItem>> {
+    const parameters = new URLSearchParams({
+      page: String(query.page ?? 1),
+      pageSize: String(query.pageSize ?? 25),
+      includeInactive: String(query.includeInactive ?? false)
+    });
+
+    if (query.search?.trim()) {
+      parameters.set("search", query.search.trim());
+    }
+
+    return this.request<PagedResult<UserListItem>>(
+      `/api/users?${parameters.toString()}`,
+      { signal: signal ?? null }
+    );
+  }
+
+  public getUser(
+    userId: string,
+    signal?: AbortSignal
+  ): Promise<UserDetails> {
+    return this.request<UserDetails>(
+      `/api/users/${encodeURIComponent(userId)}`,
+      { signal: signal ?? null }
+    );
+  }
+
+  public createUser(
+    command: CreateUserCommand,
+    signal?: AbortSignal
+  ): Promise<UserDetails> {
+    return this.request<UserDetails>(
+      "/api/users",
+      {
+        method: "POST",
+        body: JSON.stringify(command),
+        signal: signal ?? null
+      }
+    );
+  }
+
+  public updateUser(
+    userId: string,
+    command: UpdateUserCommand,
+    signal?: AbortSignal
+  ): Promise<UserDetails> {
+    return this.request<UserDetails>(
+      `/api/users/${encodeURIComponent(userId)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(command),
+        signal: signal ?? null
+      }
+    );
+  }
+
+  public activateUser(
+    userId: string,
+    signal?: AbortSignal
+  ): Promise<UserDetails> {
+    return this.postUserAction(
+      userId,
+      "activate",
+      undefined,
+      signal
+    );
+  }
+
+  public deactivateUser(
+    userId: string,
+    signal?: AbortSignal
+  ): Promise<UserDetails> {
+    return this.postUserAction(
+      userId,
+      "deactivate",
+      undefined,
+      signal
+    );
+  }
+
+  public unlockUser(
+    userId: string,
+    signal?: AbortSignal
+  ): Promise<UserDetails> {
+    return this.postUserAction(
+      userId,
+      "unlock",
+      undefined,
+      signal
+    );
+  }
+
+  public resetUserPassword(
+    userId: string,
+    command: ResetUserPasswordCommand,
+    signal?: AbortSignal
+  ): Promise<UserDetails> {
+    return this.postUserAction(
+      userId,
+      "reset-password",
+      command,
+      signal
+    );
+  }
+
+  public assignUserRole(
+    userId: string,
+    roleId: string,
+    signal?: AbortSignal
+  ): Promise<UserDetails> {
+    return this.postUserAction(
+      userId,
+      "roles",
+      { roleId },
+      signal
+    );
+  }
+
+  public removeUserRole(
+    userId: string,
+    roleId: string,
+    signal?: AbortSignal
+  ): Promise<UserDetails> {
+    return this.request<UserDetails>(
+      `/api/users/${encodeURIComponent(userId)}/roles/${encodeURIComponent(roleId)}`,
+      {
+        method: "DELETE",
+        signal: signal ?? null
+      }
+    );
+  }
+
+  public getRoles(
+    includeInactive = false,
+    signal?: AbortSignal
+  ): Promise<PagedResult<RoleListItem>> {
+    const parameters = new URLSearchParams({
+      page: "1",
+      pageSize: "200",
+      includeInactive: String(includeInactive)
+    });
+
+    return this.request<PagedResult<RoleListItem>>(
+      `/api/roles?${parameters.toString()}`,
+      { signal: signal ?? null }
+    );
+  }
+
+  private postUserAction(
+    userId: string,
+    action: string,
+    body: unknown,
+    signal?: AbortSignal
+  ): Promise<UserDetails> {
+    return this.request<UserDetails>(
+      `/api/users/${encodeURIComponent(userId)}/${action}`,
+      {
+        method: "POST",
+        ...(body === undefined
+          ? {}
+          : { body: JSON.stringify(body) }),
+        signal: signal ?? null
+      }
     );
   }
 
@@ -67,27 +286,45 @@ export class NoviqApiClient {
     headers.set("Accept", "application/json");
 
     if (init.body !== undefined) {
-      headers.set("Content-Type", "application/json");
+      headers.set(
+        "Content-Type",
+        "application/json"
+      );
     }
 
-    const accessToken = this.options.getAccessToken?.();
+    const accessToken =
+      this.options.getAccessToken?.();
+
     if (accessToken) {
-      headers.set("Authorization", `Bearer ${accessToken}`);
+      headers.set(
+        "Authorization",
+        `Bearer ${accessToken}`
+      );
     }
 
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      ...init,
-      headers,
-      credentials: "include"
-    });
+    const response = await fetch(
+      `${this.baseUrl}${path}`,
+      {
+        ...init,
+        headers,
+        credentials: "include"
+      }
+    );
 
-    const contentType = response.headers.get("content-type") ?? "";
-    const body = contentType.includes("application/json")
+    const contentType =
+      response.headers.get("content-type") ?? "";
+
+    const body = contentType.includes(
+      "application/json"
+    )
       ? await response.json()
       : await response.text();
 
     if (!response.ok) {
-      if (response.status === 401 && notifyUnauthorized) {
+      if (
+        response.status === 401 &&
+        notifyUnauthorized
+      ) {
         this.options.onUnauthorized?.();
       }
 

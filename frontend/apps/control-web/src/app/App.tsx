@@ -6,7 +6,7 @@ import { AccessDeniedPage } from "../pages/AccessDeniedPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { LoginPage } from "../pages/LoginPage";
 import { SystemPage } from "../pages/SystemPage";
-import { UsersPlaceholderPage } from "../pages/UsersPlaceholderPage";
+import { UsersPage } from "../pages/UsersPage";
 
 const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
@@ -22,9 +22,7 @@ const router = createBrowserRouter([
           { path: "system", element: <SystemPage /> },
           {
             element: <PermissionRoute permission="users.read" />,
-            children: [
-              { path: "users", element: <UsersPlaceholderPage /> }
-            ]
+            children: [{ path: "users", element: <UsersPage /> }]
           }
         ]
       }
