@@ -1,0 +1,45 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD}"
+    volumes:
+      - noviq-sql-data:/var/opt/mssql
+    networks:
+      - noviq
+
+  api:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.api
+    depends_on:
+      - sqlserver
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__RtgDatabase: "Server=sqlserver;Database=NoviqRtg;User ID=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      Jwt__Issuer: "${JWT_ISSUER}"
+      Jwt__Audience: "${JWT_AUDIENCE}"
+      Jwt__SigningKey: "${JWT_SIGNING_KEY}"
+      Database__ApplyMigrationsOnStartup: "true"
+    ports:
+      - "8080:8080"
+    networks:
+      - noviq
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.worker
+    depends_on:
+      - sqlserver
+    environment:
+      DOTNET_ENVIRONMENT: Production
+    networks:
+      - noviq
+
+volumes:
+  noviq-sql-data:
+
+networks:
+  noviq:

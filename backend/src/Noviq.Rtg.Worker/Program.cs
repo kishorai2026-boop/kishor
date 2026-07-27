@@ -4,6 +4,14 @@ using Serilog;
 
 var builder = Host.CreateApplicationBuilder(args);
 
+builder.Services.AddWindowsService(
+    options =>
+    {
+        options.ServiceName = "Noviq RTG Worker";
+    });
+
+builder.Services.AddSystemd();
+
 Log.Logger = LoggingBootstrap
     .Create(
         builder.Configuration,
@@ -12,14 +20,13 @@ Log.Logger = LoggingBootstrap
     .CreateBootstrapLogger();
 
 builder.Services.AddSerilog(
-    (services, loggerConfiguration) =>
+    (_, loggerConfiguration) =>
     {
         LoggingBootstrap.Configure(
             loggerConfiguration,
             builder.Configuration,
             "Worker",
-            builder.Environment
-                .EnvironmentName);
+            builder.Environment.EnvironmentName);
     });
 
 try
