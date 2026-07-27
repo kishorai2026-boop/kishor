@@ -1,5 +1,6 @@
 using Noviq.Rtg.Infrastructure.Logging;
 using Noviq.Rtg.Worker;
+using Noviq.Rtg.Worker.Health;
 using Serilog;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -34,6 +35,8 @@ try
     Log.Information(
         "Starting Noviq RTG Worker.");
 
+    builder.Services.AddSingleton<WorkerHealthState>();
+    builder.Services.AddSingleton<WorkerHeartbeatFile>();
     builder.Services.AddHostedService<Worker>();
 
     var host = builder.Build();

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Noviq.Rtg.Api.Endpoints;
+using Noviq.Rtg.Api.Health;
 using Noviq.Rtg.Api.Middleware;
 using Noviq.Rtg.Infrastructure;
 using Noviq.Rtg.Infrastructure.Authentication;
@@ -89,7 +91,9 @@ try
         "/health/live",
         new HealthCheckOptions
         {
-            Predicate = _ => false
+            Predicate = _ => false,
+            ResponseWriter =
+                HealthResponseWriter.WriteAsync
         });
 
     app.MapHealthChecks(
@@ -97,7 +101,18 @@ try
         new HealthCheckOptions
         {
             Predicate = registration =>
-                registration.Tags.Contains("ready")
+                registration.Tags.Contains("ready"),
+            ResultStatusCodes =
+            {
+                [HealthStatus.Healthy] =
+                    StatusCodes.Status200OK,
+                [HealthStatus.Degraded] =
+                    StatusCodes.Status200OK,
+                [HealthStatus.Unhealthy] =
+                    StatusCodes.Status503ServiceUnavailable
+            },
+            ResponseWriter =
+                HealthResponseWriter.WriteAsync
         });
 
     app.MapHealthChecks(
@@ -105,7 +120,18 @@ try
         new HealthCheckOptions
         {
             Predicate = registration =>
-                registration.Tags.Contains("database")
+                registration.Tags.Contains("database"),
+            ResultStatusCodes =
+            {
+                [HealthStatus.Healthy] =
+                    StatusCodes.Status200OK,
+                [HealthStatus.Degraded] =
+                    StatusCodes.Status200OK,
+                [HealthStatus.Unhealthy] =
+                    StatusCodes.Status503ServiceUnavailable
+            },
+            ResponseWriter =
+                HealthResponseWriter.WriteAsync
         });
 
     app.MapAuthenticationEndpoints();
@@ -113,6 +139,7 @@ try
     app.MapUserManagementWriteEndpoints();
     app.MapRoleManagementEndpoints();
     app.MapAuditEndpoints();
+    app.MapSystemEndpoints();
 
     await app.RunAsync();
 }
