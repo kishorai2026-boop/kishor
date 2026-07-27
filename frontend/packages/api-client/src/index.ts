@@ -1,5 +1,6 @@
 import type {
   ApiErrorBody,
+  AuditEventListItem,
   CreateUserCommand,
   CurrentUser,
   HealthResponse,
@@ -36,6 +37,18 @@ export interface RoleQuery {
   readonly pageSize?: number;
   readonly search?: string;
   readonly includeInactive?: boolean;
+}
+
+export interface AuditQuery {
+  readonly page?: number | undefined;
+  readonly pageSize?: number | undefined;
+  readonly eventType?: string | undefined;
+  readonly entityType?: string | undefined;
+  readonly entityId?: string | undefined;
+  readonly actorUserId?: string | undefined;
+  readonly correlationId?: string | undefined;
+  readonly occurredFromUtc?: string | undefined;
+  readonly occurredToUtc?: string | undefined;
 }
 
 export class ApiError extends Error {
@@ -303,6 +316,33 @@ export class NoviqApiClient {
   public assignRolePermission(roleId: string, permissionId: string, signal?: AbortSignal): Promise<RoleDetails> { return this.postRoleAction(roleId, "permissions", { permissionId }, signal); }
   public removeRolePermission(roleId: string, permissionId: string, signal?: AbortSignal): Promise<RoleDetails> {
     return this.request<RoleDetails>(`/api/roles/${encodeURIComponent(roleId)}/permissions/${encodeURIComponent(permissionId)}`, { method: "DELETE", signal: signal ?? null });
+  }
+
+  public getAuditEvents(
+    query: AuditQuery = {},
+    signal?: AbortSignal
+  ): Promise<PagedResult<AuditEventListItem>> {
+    const parameters = new URLSearchParams({
+      page: String(query.page ?? 1),
+      pageSize: String(query.pageSize ?? 50)
+    });
+
+    for (const [name, value] of [
+      ["eventType", query.eventType],
+      ["entityType", query.entityType],
+      ["entityId", query.entityId],
+      ["actorUserId", query.actorUserId],
+      ["correlationId", query.correlationId],
+      ["occurredFromUtc", query.occurredFromUtc],
+      ["occurredToUtc", query.occurredToUtc]
+    ] as const) {
+      if (value?.trim()) parameters.set(name, value.trim());
+    }
+
+    return this.request<PagedResult<AuditEventListItem>>(
+      `/api/audit-events?${parameters.toString()}`,
+      { signal: signal ?? null }
+    );
   }
 
   private postRoleAction(roleId: string, action: string, body: unknown, signal?: AbortSignal): Promise<RoleDetails> {

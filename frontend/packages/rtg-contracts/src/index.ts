@@ -149,3 +149,16 @@ export interface UpdateRoleCommand {
   readonly displayName: string;
   readonly description: string | null;
 }
+
+export interface AuditEventListItem {
+  readonly id: string;
+  readonly eventType: string;
+  readonly entityType: string;
+  readonly entityId: string | null;
+  readonly dataJson: string;
+  readonly occurredAtUtc: string;
+  readonly actorUserId: string | null;
+  readonly actorName: string | null;
+  readonly correlationId: string;
+  readonly sourceIpAddress: string | null;
+}

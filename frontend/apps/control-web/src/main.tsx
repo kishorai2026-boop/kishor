@@ -5,6 +5,7 @@ import { AuthProvider } from "./auth/AuthContext";
 import "./styles/global.css";
 import "./styles/user-management.css";
 import "./styles/role-management.css";
+import "./styles/audit-log.css";
 
 const root = document.getElementById("root");
 

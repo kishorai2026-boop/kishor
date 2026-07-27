@@ -31,6 +31,7 @@ export function AppLayout(): React.JSX.Element {
         <NavLink to="/system">System</NavLink>
         {hasPermission("users.read") && <NavLink to="/users">Users</NavLink>}
         {hasPermission("roles.read") && <NavLink to="/roles">Roles</NavLink>}
+        {hasPermission("audit.read") && <NavLink to="/audit">Audit</NavLink>}
       </aside>
 
       <main className="content"><Outlet /></main>
