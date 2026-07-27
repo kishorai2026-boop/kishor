@@ -1,23 +1,32 @@
-import {
-  createBrowserRouter,
-  RouterProvider
-} from "react-router-dom";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { PermissionRoute } from "../auth/PermissionRoute";
+import { ProtectedRoute } from "../auth/ProtectedRoute";
 import { AppLayout } from "../layouts/AppLayout";
+import { AccessDeniedPage } from "../pages/AccessDeniedPage";
 import { DashboardPage } from "../pages/DashboardPage";
+import { LoginPage } from "../pages/LoginPage";
 import { SystemPage } from "../pages/SystemPage";
+import { UsersPlaceholderPage } from "../pages/UsersPlaceholderPage";
 
 const router = createBrowserRouter([
+  { path: "/login", element: <LoginPage /> },
   {
-    path: "/",
-    element: <AppLayout />,
+    element: <ProtectedRoute />,
     children: [
+      { path: "/access-denied", element: <AccessDeniedPage /> },
       {
-        index: true,
-        element: <DashboardPage />
-      },
-      {
-        path: "system",
-        element: <SystemPage />
+        path: "/",
+        element: <AppLayout />,
+        children: [
+          { index: true, element: <DashboardPage /> },
+          { path: "system", element: <SystemPage /> },
+          {
+            element: <PermissionRoute permission="users.read" />,
+            children: [
+              { path: "users", element: <UsersPlaceholderPage /> }
+            ]
+          }
+        ]
       }
     ]
   }
