@@ -13,6 +13,8 @@ using Noviq.Rtg.Infrastructure.RoleManagement;
 using Noviq.Rtg.Infrastructure.UserManagement;
 using Serilog;
 
+const string FrontendCorsPolicy = "FrontendCors";
+
 var builder = WebApplication.CreateBuilder(args);
 
 Log.Logger = LoggingBootstrap
@@ -39,14 +41,36 @@ try
         "Starting Noviq RTG API.");
 
     builder.Services.AddOpenApi();
+
     builder.Services.AddAuditRuntime();
+
     builder.Services.AddInfrastructure(
         builder.Configuration);
+
     builder.Services.AddRtgAuthentication(
         builder.Configuration);
+
     builder.Services.AddRtgAuthorization();
+
     builder.Services.AddUserManagement();
+
     builder.Services.AddRoleManagement();
+
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy(
+            FrontendCorsPolicy,
+            policy =>
+            {
+                policy
+                    .WithOrigins(
+                        "http://localhost:5173",
+                        "http://localhost:5174")
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials();
+            });
+    });
 
     var app = builder.Build();
 
@@ -71,11 +95,17 @@ try
         app.Lifetime.ApplicationStopping);
 
     app.UseMiddleware<CorrelationIdMiddleware>();
+
     app.UseMiddleware<GlobalExceptionMiddleware>();
+
     app.UseMiddleware<SecurityHeadersMiddleware>();
 
+    app.UseCors(FrontendCorsPolicy);
+
     app.UseAuthentication();
+
     app.UseMiddleware<RequestLoggingMiddleware>();
+
     app.UseAuthorization();
 
     app.MapGet(
@@ -135,10 +165,15 @@ try
         });
 
     app.MapAuthenticationEndpoints();
+
     app.MapUserManagementEndpoints();
+
     app.MapUserManagementWriteEndpoints();
+
     app.MapRoleManagementEndpoints();
+
     app.MapAuditEndpoints();
+
     app.MapSystemEndpoints();
 
     await app.RunAsync();

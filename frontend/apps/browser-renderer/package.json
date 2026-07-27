@@ -1,0 +1,22 @@
+{
+  "name": "@noviq/browser-renderer",
+  "private": true,
+  "version": "0.11.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "lint": "eslint src vite.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@microsoft/signalr": "^9.0.0",
+    "@noviq/rtg-contracts": "workspace:*",
+    "@noviq/template-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0",
+    "vitest": "^3.0.0"
+  }
+}
