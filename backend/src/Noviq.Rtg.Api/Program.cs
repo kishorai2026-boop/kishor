@@ -63,5 +63,6 @@ app.MapHealthChecks(
 
 app.MapAuthenticationEndpoints();
 app.MapUserManagementEndpoints();
+app.MapUserManagementWriteEndpoints();
 
 app.Run();

@@ -14,6 +14,10 @@ public static class UserManagementExtensions
             IUserManagementService,
             UserManagementService>();
 
+        services.AddScoped<
+            IUserManagementWriter,
+            UserManagementWriter>();
+
         return services;
     }
 }
