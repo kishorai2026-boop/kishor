@@ -8,6 +8,7 @@ import { LoginPage } from "../pages/LoginPage";
 import { SystemPage } from "../pages/SystemPage";
 import { RolesPage } from "../pages/RolesPage";
 import { UsersPage } from "../pages/UsersPage";
+import { AuditLogPage } from "../pages/AuditLogPage";
 
 const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
@@ -28,6 +29,10 @@ const router = createBrowserRouter([
           {
             element: <PermissionRoute permission="roles.read" />,
             children: [{ path: "roles", element: <RolesPage /> }]
+          },
+          {
+            element: <PermissionRoute permission="audit.read" />,
+            children: [{ path: "audit", element: <AuditLogPage /> }]
           }
         ]
       }
