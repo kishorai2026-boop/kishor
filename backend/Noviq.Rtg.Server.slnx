@@ -7,4 +7,8 @@
     <Project Path="src/Noviq.Rtg.Infrastructure/Noviq.Rtg.Infrastructure.csproj" />
     <Project Path="src/Noviq.Rtg.Worker/Noviq.Rtg.Worker.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Noviq.Rtg.Api.IntegrationTests/Noviq.Rtg.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Noviq.Rtg.Domain.Tests/Noviq.Rtg.Domain.Tests.csproj" />
+  </Folder>
 </Solution>
