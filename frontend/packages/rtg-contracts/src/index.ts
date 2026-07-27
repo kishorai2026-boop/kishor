@@ -1,7 +1,4 @@
-export type HealthStatus =
-  | "Healthy"
-  | "Degraded"
-  | "Unhealthy";
+export type HealthStatus = "Healthy" | "Degraded" | "Unhealthy";
 
 export interface HealthCheckEntry {
   readonly name: string;
@@ -34,4 +31,18 @@ export interface CurrentUser {
   readonly email?: string | null;
   readonly roles: readonly string[];
   readonly permissions: readonly string[];
+}
+
+export interface LoginCommand {
+  readonly userName: string;
+  readonly password: string;
+}
+
+export interface LoginResult {
+  readonly succeeded: boolean;
+  readonly accessToken: string | null;
+  readonly expiresAtUtc: string | null;
+  readonly user: CurrentUser | null;
+  readonly errorCode: string | null;
+  readonly errorMessage: string | null;
 }

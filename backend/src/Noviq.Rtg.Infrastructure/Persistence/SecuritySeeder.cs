@@ -59,6 +59,20 @@ public sealed class SecuritySeeder
         }
 
         if (string.IsNullOrWhiteSpace(
+                _options.AdminUserName))
+        {
+            throw new InvalidOperationException(
+                "SecuritySeed:AdminUserName is required when seeding is enabled.");
+        }
+
+        if (string.IsNullOrWhiteSpace(
+                _options.AdminDisplayName))
+        {
+            throw new InvalidOperationException(
+                "SecuritySeed:AdminDisplayName is required when seeding is enabled.");
+        }
+
+        if (string.IsNullOrWhiteSpace(
                 _options.AdminPassword))
         {
             throw new InvalidOperationException(
@@ -72,8 +86,9 @@ public sealed class SecuritySeeder
             async () =>
             {
                 await using var transaction =
-                    await _dbContext.Database.BeginTransactionAsync(
-                        cancellationToken);
+                    await _dbContext.Database
+                        .BeginTransactionAsync(
+                            cancellationToken);
 
                 await SeedCoreAsync(
                     cancellationToken);
@@ -88,6 +103,36 @@ public sealed class SecuritySeeder
 
     private async Task SeedCoreAsync(
         CancellationToken cancellationToken)
+    {
+        var permissions =
+            await SeedPermissionsAsync(
+                cancellationToken);
+
+        var administratorRole =
+            await SeedAdministratorRoleAsync(
+                cancellationToken);
+
+        await AssignPermissionsAsync(
+            administratorRole,
+            permissions,
+            cancellationToken);
+
+        var administratorUser =
+            await SeedAdministratorUserAsync(
+                cancellationToken);
+
+        await AssignAdministratorRoleAsync(
+            administratorUser,
+            administratorRole,
+            cancellationToken);
+
+        await _dbContext.SaveChangesAsync(
+            cancellationToken);
+    }
+
+    private async Task<List<Permission>>
+        SeedPermissionsAsync(
+            CancellationToken cancellationToken)
     {
         var permissions = new List<Permission>();
 
@@ -114,6 +159,16 @@ public sealed class SecuritySeeder
             permissions.Add(permission);
         }
 
+        await _dbContext.SaveChangesAsync(
+            cancellationToken);
+
+        return permissions;
+    }
+
+    private async Task<Role>
+        SeedAdministratorRoleAsync(
+            CancellationToken cancellationToken)
+    {
         var role =
             await _dbContext.Roles
                 .SingleOrDefaultAsync(
@@ -121,20 +176,30 @@ public sealed class SecuritySeeder
                         entity.Name == "administrator",
                     cancellationToken);
 
-        if (role is null)
+        if (role is not null)
         {
-            role = new Role(
-                "administrator",
-                "Administrator",
-                "Full system administration role.",
-                isSystemRole: true);
-
-            _dbContext.Roles.Add(role);
+            return role;
         }
+
+        role = new Role(
+            "administrator",
+            "Administrator",
+            "Full system administration role.",
+            isSystemRole: true);
+
+        _dbContext.Roles.Add(role);
 
         await _dbContext.SaveChangesAsync(
             cancellationToken);
 
+        return role;
+    }
+
+    private async Task AssignPermissionsAsync(
+        Role role,
+        IReadOnlyCollection<Permission> permissions,
+        CancellationToken cancellationToken)
+    {
         var assignedPermissionIds =
             await _dbContext.RolePermissions
                 .Where(
@@ -162,6 +227,14 @@ public sealed class SecuritySeeder
                     null));
         }
 
+        await _dbContext.SaveChangesAsync(
+            cancellationToken);
+    }
+
+    private async Task<User>
+        SeedAdministratorUserAsync(
+            CancellationToken cancellationToken)
+    {
         var normalizedUserName =
             _options.AdminUserName
                 .Trim()
@@ -175,21 +248,49 @@ public sealed class SecuritySeeder
                         normalizedUserName,
                     cancellationToken);
 
+        var passwordHash =
+            _passwordHasher.HashPassword(
+                _options.AdminPassword);
+
         if (user is null)
         {
             user = new User(
                 _options.AdminUserName,
                 _options.AdminDisplayName,
-                _passwordHasher.HashPassword(
-                    _options.AdminPassword),
+                passwordHash,
                 _options.AdminEmail);
 
             _dbContext.Users.Add(user);
 
             await _dbContext.SaveChangesAsync(
                 cancellationToken);
+
+            _logger.LogInformation(
+                "Created development administrator user '{UserName}'.",
+                _options.AdminUserName);
+
+            return user;
         }
 
+        user.SetPasswordHash(
+            passwordHash,
+            mustChangePassword: true);
+
+        await _dbContext.SaveChangesAsync(
+            cancellationToken);
+
+        _logger.LogInformation(
+            "Reset password for existing development administrator user '{UserName}'.",
+            user.UserName);
+
+        return user;
+    }
+
+    private async Task AssignAdministratorRoleAsync(
+        User user,
+        Role role,
+        CancellationToken cancellationToken)
+    {
         var assigned =
             await _dbContext.UserRoles
                 .AnyAsync(
@@ -198,15 +299,17 @@ public sealed class SecuritySeeder
                         entity.RoleId == role.Id,
                     cancellationToken);
 
-        if (!assigned)
+        if (assigned)
         {
-            _dbContext.UserRoles.Add(
-                new UserRole(
-                    user.Id,
-                    role.Id,
-                    DateTimeOffset.UtcNow,
-                    null));
+            return;
         }
+
+        _dbContext.UserRoles.Add(
+            new UserRole(
+                user.Id,
+                role.Id,
+                DateTimeOffset.UtcNow,
+                null));
 
         await _dbContext.SaveChangesAsync(
             cancellationToken);
